@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Café Time Tracker</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#f8f7f4;--surface:#ffffff;--surface2:#f1efe9;--border:#e2dfd6;
+    --text:#1a1a18;--text2:#6b6860;--text3:#9b9890;
+    --green:#2d7a4f;--green-bg:#eaf5ee;--red:#b03030;--red-bg:#fdf0f0;
+    --blue:#2563a8;--blue-bg:#eff4fd;--radius:10px;--radius-sm:6px;
+  }
+  body{font-family:'Georgia',serif;background:var(--bg);color:var(--text);min-height:100vh}
+  .app{max-width:720px;margin:0 auto;padding:20px 16px}
+  header{text-align:center;padding:24px 0 20px;border-bottom:1px solid var(--border);margin-bottom:20px}
+  header h1{font-size:22px;font-weight:normal;letter-spacing:0.04em;color:var(--text)}
+  header p{font-size:13px;color:var(--text3);margin-top:4px;font-family:monospace}
+  .nav{display:flex;gap:2px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:4px;margin-bottom:20px}
+  .nav button{flex:1;padding:8px 4px;border:none;background:none;cursor:pointer;font-size:12px;color:var(--text2);border-radius:var(--radius-sm);font-family:'Georgia',serif;transition:all .15s}
+  .nav button.active{background:var(--text);color:#fff}
+  .nav button i{display:block;font-size:16px;margin-bottom:2px}
+  .page{display:none}
+  .page.active{display:block}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:14px}
+  .card-title{font-size:14px;font-weight:bold;color:var(--text);margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+  .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+  .stat{background:var(--surface2);border-radius:var(--radius-sm);padding:14px;text-align:center}
+  .stat-val{font-size:26px;color:var(--text);margin-bottom:2px}
+  .stat-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em}
+  .kiosk-wrap{max-width:320px;margin:0 auto}
+  .clock-display{font-family:monospace;font-size:32px;text-align:center;color:var(--text);margin-bottom:12px;letter-spacing:0.05em}
+  .kiosk-screen{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;text-align:center;margin-bottom:12px;min-height:64px}
+  .kiosk-name{font-size:18px;color:var(--text)}
+  .kiosk-sub{font-size:12px;color:var(--text3);margin-top:4px;font-family:monospace}
+  .pin-dots{display:flex;gap:10px;justify-content:center;margin-bottom:14px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--border);transition:background .1s}
+  .dot.filled{background:var(--text)}
+  .pin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .pin-btn{padding:16px;font-size:20px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);cursor:pointer;color:var(--text);font-family:'Georgia',serif;transition:all .1s}
+  .pin-btn:hover{background:var(--surface2)}
+  .pin-btn:active{transform:scale(0.96)}
+  .action-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .btn{padding:10px 16px;border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;font-size:13px;background:var(--surface);color:var(--text);font-family:'Georgia',serif;transition:all .15s}
+  .btn:hover{background:var(--surface2)}
+  .btn.primary{background:var(--text);color:#fff;border-color:var(--text)}
+  .btn.primary:hover{opacity:.88}
+  .btn.green{border-color:#aad4bc;color:var(--green);background:var(--green-bg)}
+  .btn.green:hover{background:#d5edde}
+  .btn.red{border-color:#e8b4b4;color:var(--red);background:var(--red-bg)}
+  .btn.red:hover{background:#fbdede}
+  .btn.small{padding:5px 10px;font-size:12px}
+  .msg{padding:9px 12px;border-radius:var(--radius-sm);font-size:13px;margin-bottom:10px;font-family:monospace}
+  .msg.ok{background:var(--green-bg);color:var(--green);border:1px solid #aad4bc}
+  .msg.err{background:var(--red-bg);color:var(--red);border:1px solid #e8b4b4}
+  .emp-list{display:grid;gap:8px}
+  .emp-row{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm)}
+  .avatar{width:34px;height:34px;border-radius:50%;background:var(--blue-bg);color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold;flex-shrink:0}
+  .emp-info{flex:1}
+  .emp-name{font-size:14px;color:var(--text)}
+  .emp-meta{font-size:12px;color:var(--text3);font-family:monospace}
+  .badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-family:monospace}
+  .badge.in{background:var(--green-bg);color:var(--green);border:1px solid #aad4bc}
+  .badge.out{background:var(--surface2);color:var(--text3);border:1px solid var(--border)}
+  .log-item{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}
+  .log-item:last-child{border-bottom:none}
+  label{font-size:12px;color:var(--text2);display:block;margin-bottom:4px;font-family:monospace}
+  input,select{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-size:13px;margin-bottom:10px;font-family:'Georgia',serif}
+  input:focus,select:focus{outline:2px solid var(--blue);outline-offset:1px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;padding:7px 8px;font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:var(--text3);border-bottom:1px solid var(--border);font-family:monospace;font-weight:normal}
+  td{padding:8px 8px;color:var(--text);border-bottom:1px solid var(--border)}
+  tr:last-child td{border-bottom:none}
+  .clocked-in-note{background:var(--green-bg);border:1px solid #aad4bc;border-radius:var(--radius-sm);padding:8px 12px;font-size:12px;color:var(--green);margin-top:8px;font-family:monospace}
+  @media(max-width:480px){.form-grid{grid-template-columns:1fr}.stat-grid{grid-template-columns:repeat(3,1fr)}.stat-val{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Time Tracker</h1>
+    <p id="header-date"></p>
+  </header>
+
+  <nav class="nav">
+    <button class="active" onclick="showPage('kiosk',this)"><i class="ti ti-clock"></i>Clock</button>
+    <button onclick="showPage('dashboard',this)"><i class="ti ti-layout-dashboard"></i>Today</button>
+    <button onclick="showPage('hours',this)"><i class="ti ti-report"></i>Hours</button>
+    <button onclick="showPage('schedule',this)"><i class="ti ti-calendar"></i>Schedule</button>
+    <button onclick="showPage('staff',this)"><i class="ti ti-users"></i>Staff</button>
+  </nav>
+
+  <!-- KIOSK -->
+  <div id="page-kiosk" class="page active">
+    <div class="kiosk-wrap">
+      <div class="clock-display" id="kiosk-clock">00:00:00</div>
+      <div class="kiosk-screen">
+        <div id="kiosk-name" class="kiosk-name">Enter your PIN</div>
+        <div id="kiosk-sub" class="kiosk-sub">Use the keypad below</div>
+      </div>
+      <div id="kiosk-msg"></div>
+      <div class="pin-dots">
+        <div class="dot" id="d0"></div><div class="dot" id="d1"></div>
+        <div class="dot" id="d2"></div><div class="dot" id="d3"></div>
+      </div>
+      <div class="pin-grid">
+        <button class="pin-btn" onclick="pinPress('1')">1</button>
+        <button class="pin-btn" onclick="pinPress('2')">2</button>
+        <button class="pin-btn" onclick="pinPress('3')">3</button>
+        <button class="pin-btn" onclick="pinPress('4')">4</button>
+        <button class="pin-btn" onclick="pinPress('5')">5</button>
+        <button class="pin-btn" onclick="pinPress('6')">6</button>
+        <button class="pin-btn" onclick="pinPress('7')">7</button>
+        <button class="pin-btn" onclick="pinPress('8')">8</button>
+        <button class="pin-btn" onclick="pinPress('9')">9</button>
+        <button class="pin-btn" onclick="pinClear()" style="font-size:13px">Clear</button>
+        <button class="pin-btn" onclick="pinPress('0')">0</button>
+        <button class="pin-btn" onclick="pinBack()"><i class="ti ti-backspace"></i></button>
+      </div>
+      <div id="kiosk-actions" class="action-row" style="display:none">
+        <button class="btn green" onclick="clockAction('in')"><i class="ti ti-login"></i> Clock in</button>
+        <button class="btn red" onclick="clockAction('out')"><i class="ti ti-logout"></i> Clock out</button>
+      </div>
+      <div id="clocked-in-note" class="clocked-in-note" style="display:none"></div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="page-dashboard" class="page">
+    <div class="stat-grid" id="dash-stats"></div>
+    <div class="card">
+      <div class="card-title">Currently clocked in</div>
+      <div id="dash-active"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Today's log</div>
+      <div id="dash-log"></div>
+    </div>
+  </div>
+
+  <!-- HOURS -->
+  <div id="page-hours" class="page">
+    <div class="card">
+      <div class="card-title">
+        Hours summary
+        <button class="btn small" onclick="exportCSV()"><i class="ti ti-download"></i> Export CSV</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+        <select id="hours-range" onchange="renderHours()" style="width:auto;margin:0">
+          <option value="week">This week</option>
+          <option value="month">This month</option>
+          <option value="all">All time</option>
+        </select>
+        <select id="hours-emp" onchange="renderHours()" style="width:auto;margin:0">
+          <option value="all">All staff</option>
+        </select>
+      </div>
+      <div id="hours-table"></div>
+    </div>
+  </div>
+
+  <!-- SCHEDULE -->
+  <div id="page-schedule" class="page">
+    <div class="card">
+      <div class="card-title">Add shift</div>
+      <div class="form-grid">
+        <div><label>Employee</label><select id="shift-emp"></select></div>
+        <div><label>Date</label><input type="date" id="shift-date"></div>
+        <div><label>Start time</label><input type="time" id="shift-start"></div>
+        <div><label>End time</label><input type="time" id="shift-end"></div>
+      </div>
+      <div id="shift-msg"></div>
+      <button class="btn primary" onclick="addShift()">Add shift</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Upcoming shifts</div>
+      <div id="schedule-table"></div>
+    </div>
+  </div>
+
+  <!-- STAFF -->
+  <div id="page-staff" class="page">
+    <div class="card">
+      <div class="card-title">Add staff member</div>
+      <div class="form-grid">
+        <div><label>Full name</label><input type="text" id="new-name" placeholder="e.g. Alex Turner"></div>
+        <div><label>Role</label><input type="text" id="new-role" placeholder="e.g. Barista"></div>
+        <div><label>4-digit PIN</label><input type="text" id="new-pin" placeholder="0000" maxlength="4"></div>
+      </div>
+      <div id="staff-msg"></div>
+      <button class="btn primary" onclick="addStaff()">Add staff member</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Staff list</div>
+      <div id="staff-list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let staff=[], logs=[], shifts=[], pin='';
+const SK='cafe_tracker_';
+
+function loadData(){
+  try{staff=JSON.parse(localStorage.getItem(SK+'staff')||'[]')}catch(e){staff=[]}
+  try{logs=JSON.parse(localStorage.getItem(SK+'logs')||'[]')}catch(e){logs=[]}
+  try{shifts=JSON.parse(localStorage.getItem(SK+'shifts')||'[]')}catch(e){shifts=[]}
+  if(!staff.length){
+    staff=[
+      {id:'1',name:'Alex Turner',role:'Barista',pin:'1234'},
+      {id:'2',name:'Sam Patel',role:'Supervisor',pin:'5678'},
+      {id:'3',name:'Jordan Lee',role:'Barista',pin:'9999'}
+    ];
+    saveData();
+  }
+}
+
+function saveData(){
+  localStorage.setItem(SK+'staff',JSON.stringify(staff));
+  localStorage.setItem(SK+'logs',JSON.stringify(logs));
+  localStorage.setItem(SK+'shifts',JSON.stringify(shifts));
+}
+
+function fmtTime(ts){return new Date(ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
+function fmtDate(ts){return new Date(ts).toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}
+function fmtHours(ms){const h=Math.floor(ms/3600000),m=Math.floor((ms%3600000)/60000);return h+'h '+(m<10?'0':'')+m+'m'}
+function isToday(ts){const d=new Date(ts),n=new Date();return d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth()&&d.getDate()===n.getDate()}
+function initials(name){return name.split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2)}
+
+function lastIn(empId){
+  const ins=logs.filter(l=>l.empId===empId&&l.type==='in').sort((a,b)=>b.ts-a.ts);
+  if(!ins.length)return null;
+  const li=ins[0];
+  return logs.find(l=>l.empId===empId&&l.type==='out'&&l.ts>li.ts)?null:li;
+}
+
+function updateClock(){
+  const now=new Date();
+  document.getElementById('kiosk-clock').textContent=now.toLocaleTimeString('en-GB');
+  document.getElementById('header-date').textContent=now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+}
+
+function showPage(p,btn){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  btn.classList.add('active');
+  clearPin();
+  if(p==='dashboard')renderDashboard();
+  if(p==='hours')renderHours();
+  if(p==='schedule')renderSchedule();
+  if(p==='staff')renderStaff();
+}
+
+function pinPress(d){if(pin.length>=4)return;pin+=d;updateDots();if(pin.length===4)lookupPin()}
+function pinBack(){pin=pin.slice(0,-1);updateDots();resetKiosk()}
+function pinClear(){clearPin()}
+function clearPin(){pin='';updateDots();document.getElementById('kiosk-name').textContent='Enter your PIN';document.getElementById('kiosk-sub').textContent='Use the keypad below';document.getElementById('kiosk-actions').style.display='none';document.getElementById('clocked-in-note').style.display='none';document.getElementById('kiosk-msg').innerHTML=''}
+function resetKiosk(){document.getElementById('kiosk-actions').style.display='none';document.getElementById('kiosk-msg').innerHTML=''}
+function updateDots(){for(let i=0;i<4;i++)document.getElementById('d'+i).classList.toggle('filled',i<pin.length)}
+
+function lookupPin(){
+  const emp=staff.find(s=>s.pin===pin);
+  if(!emp){
+    document.getElementById('kiosk-name').textContent='Unknown PIN';
+    document.getElementById('kiosk-sub').textContent='Please try again';
+    document.getElementById('kiosk-msg').innerHTML='<div class="msg err">PIN not recognised</div>';
+    setTimeout(clearPin,1800);return;
+  }
+  document.getElementById('kiosk-name').textContent=emp.name;
+  document.getElementById('kiosk-sub').textContent=emp.role;
+  document.getElementById('kiosk-actions').style.display='grid';
+  const li=lastIn(emp.id);
+  const note=document.getElementById('clocked-in-note');
+  if(li){note.style.display='block';note.textContent='Currently clocked in since '+fmtTime(li.ts)}
+  else{note.style.display='none'}
+}
+
+function clockAction(type){
+  const emp=staff.find(s=>s.pin===pin);if(!emp)return;
+  const li=lastIn(emp.id);
+  if(type==='in'&&li){document.getElementById('kiosk-msg').innerHTML='<div class="msg err">Already clocked in since '+fmtTime(li.ts)+'</div>';return}
+  if(type==='out'&&!li){document.getElementById('kiosk-msg').innerHTML='<div class="msg err">Not currently clocked in</div>';return}
+  logs.push({id:Date.now()+'',empId:emp.id,type,ts:Date.now()});
+  saveData();
+  document.getElementById('kiosk-msg').innerHTML='<div class="msg ok">'+(type==='in'?'Clocked in':'Clocked out')+' at '+new Date().toLocaleTimeString('en-GB')+'</div>';
+  setTimeout(clearPin,2000);
+}
+
+function renderDashboard(){
+  const active=staff.filter(s=>lastIn(s.id));
+  const todayLogs=logs.filter(l=>isToday(l.ts));
+  document.getElementById('dash-stats').innerHTML=`
+    <div class="stat"><div class="stat-val">${active.length}</div><div class="stat-label">In now</div></div>
+    <div class="stat"><div class="stat-val">${todayLogs.filter(l=>l.type==='in').length}</div><div class="stat-label">Clock-ins</div></div>
+    <div class="stat"><div class="stat-val">${staff.length}</div><div class="stat-label">Total staff</div></div>`;
+  const ae=document.getElementById('dash-active');
+  ae.innerHTML=active.length?'<div class="emp-list">'+active.map(s=>{const li=lastIn(s.id);return`<div class="emp-row"><div class="avatar">${initials(s.name)}</div><div class="emp-info"><div class="emp-name">${s.name}</div><div class="emp-meta">${s.role} · since ${fmtTime(li.ts)} (${fmtHours(Date.now()-li.ts)})</div></div><span class="badge in">In</span></div>`}).join('')+'</div>':'<p style="color:var(--text3);font-size:13px">No one clocked in</p>';
+  const tl=todayLogs.sort((a,b)=>b.ts-a.ts).slice(0,20);
+  const le=document.getElementById('dash-log');
+  le.innerHTML=tl.length?tl.map(l=>{const emp=staff.find(s=>s.id===l.empId);if(!emp)return'';return`<div class="log-item"><span class="badge ${l.type==='in'?'in':'out'}">${l.type==='in'?'IN':'OUT'}</span><span style="flex:1">${emp.name}</span><span style="color:var(--text3);font-family:monospace">${fmtTime(l.ts)}</span></div>`}).join(''):'<p style="color:var(--text3);font-size:13px">No activity today</p>';
+}
+
+function renderHours(){
+  const range=document.getElementById('hours-range').value;
+  const empFilter=document.getElementById('hours-emp').value;
+  const empSel=document.getElementById('hours-emp');
+  empSel.innerHTML='<option value="all">All staff</option>'+staff.map(s=>`<option value="${s.id}"${empFilter===s.id?' selected':''}>${s.name}</option>`).join('');
+  document.getElementById('hours-emp').value=empFilter;
+  const now=new Date();let since=0;
+  if(range==='week'){const d=new Date(now);d.setDate(d.getDate()-d.getDay());d.setHours(0,0,0,0);since=d.getTime()}
+  if(range==='month'){since=new Date(now.getFullYear(),now.getMonth(),1).getTime()}
+  const rows=staff.filter(s=>empFilter==='all'||s.id===empFilter).map(emp=>{
+    const el=logs.filter(l=>l.empId===emp.id&&l.ts>=since).sort((a,b)=>a.ts-b.ts);
+    let total=0,sc=0,openIn=null;
+    el.forEach(l=>{if(l.type==='in')openIn=l.ts;if(l.type==='out'&&openIn){total+=l.ts-openIn;sc++;openIn=null}});
+    if(openIn){total+=Date.now()-openIn;sc++}
+    return{emp,total,sc};
+  });
+  const t=document.getElementById('hours-table');
+  t.innerHTML=rows.length?'<table><thead><tr><th>Name</th><th>Role</th><th>Shifts</th><th>Total</th><th>Status</th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${r.emp.name}</td><td style="color:var(--text3)">${r.emp.role}</td><td>${r.sc}</td><td><strong>${fmtHours(r.total)}</strong></td><td>${lastIn(r.emp.id)?'<span class="badge in">In</span>':'<span class="badge out">Out</span>'}</td></tr>`).join('')+'</tbody></table>':'<p style="color:var(--text3);font-size:13px">No data</p>';
+}
+
+function addShift(){
+  const empId=document.getElementById('shift-emp').value;
+  const date=document.getElementById('shift-date').value;
+  const start=document.getElementById('shift-start').value;
+  const end=document.getElementById('shift-end').value;
+  const m=document.getElementById('shift-msg');
+  if(!empId||!date||!start||!end){m.innerHTML='<div class="msg err">Please fill all fields</div>';return}
+  shifts.push({id:Date.now()+'',empId,date,start,end});
+  saveData();m.innerHTML='<div class="msg ok">Shift added</div>';
+  renderSchedule();setTimeout(()=>m.innerHTML='',2000);
+}
+
+function deleteShift(id){shifts=shifts.filter(s=>s.id!==id);saveData();renderSchedule()}
+
+function renderSchedule(){
+  const empSel=document.getElementById('shift-emp');
+  empSel.innerHTML=staff.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+  const today=new Date().toISOString().split('T')[0];
+  const upcoming=shifts.filter(s=>s.date>=today).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
+  const t=document.getElementById('schedule-table');
+  t.innerHTML=upcoming.length?'<table><thead><tr><th>Date</th><th>Name</th><th>Start</th><th>End</th><th></th></tr></thead><tbody>'+upcoming.map(s=>{const emp=staff.find(e=>e.id===s.empId);if(!emp)return'';return`<tr><td>${new Date(s.date+'T00:00').toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'})}</td><td>${emp.name}</td><td style="font-family:monospace">${s.start}</td><td style="font-family:monospace">${s.end}</td><td><button class="btn small red" onclick="deleteShift('${s.id}')"><i class="ti ti-trash"></i></button></td></tr>`}).join('')+'</tbody></table>':'<p style="color:var(--text3);font-size:13px">No upcoming shifts</p>';
+}
+
+function addStaff(){
+  const name=document.getElementById('new-name').value.trim();
+  const role=document.getElementById('new-role').value.trim();
+  const p=document.getElementById('new-pin').value.trim();
+  const m=document.getElementById('staff-msg');
+  if(!name||!role||!p){m.innerHTML='<div class="msg err">Please fill all fields</div>';return}
+  if(!/^\d{4}$/.test(p)){m.innerHTML='<div class="msg err">PIN must be exactly 4 digits</div>';return}
+  if(staff.find(s=>s.pin===p)){m.innerHTML='<div class="msg err">That PIN is already in use</div>';return}
+  staff.push({id:Date.now()+'',name,role,pin:p});
+  saveData();
+  document.getElementById('new-name').value='';
+  document.getElementById('new-role').value='';
+  document.getElementById('new-pin').value='';
+  m.innerHTML='<div class="msg ok">'+name+' added successfully</div>';
+  renderStaff();setTimeout(()=>m.innerHTML='',2000);
+}
+
+function removeStaff(id){
+  if(!confirm('Remove this staff member? Their clock-in history will be kept.'))return;
+  staff=staff.filter(s=>s.id!==id);saveData();renderStaff();
+}
+
+function renderStaff(){
+  const l=document.getElementById('staff-list');
+  l.innerHTML=staff.length?'<div class="emp-list">'+staff.map(s=>`<div class="emp-row"><div class="avatar">${initials(s.name)}</div><div class="emp-info"><div class="emp-name">${s.name}</div><div class="emp-meta">${s.role} · PIN: ${s.pin}</div></div><span class="badge ${lastIn(s.id)?'in':'out'}">${lastIn(s.id)?'In':'Out'}</span><button class="btn small red" style="margin-left:8px" onclick="removeStaff('${s.id}')"><i class="ti ti-trash"></i></button></div>`).join('')+'</div>':'<p style="color:var(--text3);font-size:13px">No staff yet</p>';
+}
+
+function exportCSV(){
+  const range=document.getElementById('hours-range').value;
+  const now=new Date();let since=0;
+  if(range==='week'){const d=new Date(now);d.setDate(d.getDate()-d.getDay());d.setHours(0,0,0,0);since=d.getTime()}
+  if(range==='month'){since=new Date(now.getFullYear(),now.getMonth(),1).getTime()}
+  let csv='Name,Role,Date,Clock In,Clock Out,Hours\n';
+  staff.forEach(emp=>{
+    const el=logs.filter(l=>l.empId===emp.id&&l.ts>=since).sort((a,b)=>a.ts-b.ts);
+    let openIn=null;
+    el.forEach(l=>{
+      if(l.type==='in')openIn=l.ts;
+      if(l.type==='out'&&openIn){csv+=`${emp.name},${emp.role},${fmtDate(openIn)},${fmtTime(openIn)},${fmtTime(l.ts)},${((l.ts-openIn)/3600000).toFixed(2)}\n`;openIn=null}
+    });
+  });
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='staff-hours.csv';a.click();
+}
+
+loadData();
+renderDashboard();
+renderStaff();
+setInterval(updateClock,1000);
+updateClock();
+document.getElementById('shift-date').value=new Date().toISOString().split('T')[0];
+</script>
+</body>
+</html>
