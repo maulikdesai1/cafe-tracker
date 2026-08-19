@@ -227,6 +227,7 @@ function saveData(){
 function fmtTime(ts){return new Date(ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
 function fmtDate(ts){return new Date(ts).toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}
 function fmtHours(ms){const h=Math.floor(ms/3600000),m=Math.floor((ms%3600000)/60000);return h+'h '+(m<10?'0':'')+m+'m'}
+function toTS(date,time){return new Date(date+'T'+time+':00').getTime()}
 function isToday(ts){const d=new Date(ts),n=new Date();return d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth()&&d.getDate()===n.getDate()}
 function initials(name){return name.split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2)}
 
@@ -331,12 +332,17 @@ function addShift(){
   const end=document.getElementById('shift-end').value;
   const m=document.getElementById('shift-msg');
   if(!empId||!date||!start||!end){m.innerHTML='<div class="msg err">Please fill all fields</div>';return}
-  shifts.push({id:Date.now()+'',empId,date,start,end});
-  saveData();m.innerHTML='<div class="msg ok">Shift added</div>';
+  const sid=Date.now()+'';
+  shifts.push({id:sid,empId,date,start,end});
+  let startTs=toTS(date,start),endTs=toTS(date,end);
+  if(endTs<=startTs)endTs+=86400000; // overnight shift, end is next day
+  logs.push({id:sid+'-in',empId,type:'in',ts:startTs,manual:true});
+  logs.push({id:sid+'-out',empId,type:'out',ts:endTs,manual:true});
+  saveData();m.innerHTML='<div class="msg ok">Shift added and hours logged</div>';
   renderSchedule();setTimeout(()=>m.innerHTML='',2000);
 }
 
-function deleteShift(id){shifts=shifts.filter(s=>s.id!==id);saveData();renderSchedule()}
+function deleteShift(id){shifts=shifts.filter(s=>s.id!==id);logs=logs.filter(l=>l.id!==id+'-in'&&l.id!==id+'-out');saveData();renderSchedule()}
 
 function renderSchedule(){
   const empSel=document.getElementById('shift-emp');
